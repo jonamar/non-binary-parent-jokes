@@ -204,4 +204,32 @@ Tutor’s first message (expected)
 
 ⸻
 
-Want me to tailor the Decision Gate defaults (e.g., 12k vocab, 25M params, RoPE, 2e-3 peak LR, 96k tokens/step effective, context 512, T=0.8/top-p=0.9) so the agents have a concrete starting point?
+14) Decisions Log (Stage A)
+
+	• Defaults & Framework
+		• Tokenizer vocab: 12k (Default). Alternates: 8k (if memory/throughput issues) and 16k (if stable with headroom but quality needs a slight bump).
+		• Model size: ~25M params.
+		• Positional encoding: RoPE.
+		• Optim schedule: AdamW with warmup→cosine; peak LR 2e-3.
+		• Effective tokens/step target: ~96k (tuned to avoid OOM on 16 GB).
+		• Context length: 512 (reduce to 384 only if required).
+		• Decode settings: temperature 0.8, top-p 0.9, repetition penalty 1.1.
+		• Training framework: Hugging Face Trainer.
+
+	• Artifact Schema & Structure (approved)
+		• Flat directories: `data/`, `artifacts/`, `scripts/`, `reports/`.
+		• Artifacts: `artifacts/checkpoints/` (best + last), `artifacts/tokenizer.json`, `artifacts/config.json`, `artifacts/train_args.json`, `artifacts/metrics.csv`, `artifacts/samples/`.
+		• Reports: `reports/plots/{loss,ppl}.png`, `reports/EXPERIMENT_CARD.md`.
+
+	• Minimal Overnight Safety Policy (approved)
+		• Smoke run: short, real training (≈200–500 steps), checkpointing disabled, to validate stability, memory headroom, and throughput on MPS.
+		• Precision: start FP32. Consider mixed precision only after a stable 30–60 min smoke run.
+		• Sequence length: 512. Drop to 384 only if memory errors occur.
+		• Throughput baseline: ~65k effective tokens/step to start (e.g., per-device batch 8 × seq_len 512 × grad-accum 16). Tune cautiously upward if headroom is obvious.
+		• Checkpoints: save best and last only; enable resume-from-checkpoint.
+		• Early stopping: patience 3 evals with a modest min-delta on val loss.
+		• Time budget: target 8–10 hours wall-clock for overnight runs; downsample token budget if ETA exceeds this window.
+
+	• Optional Quick Checks (to revisit after smoke test)
+		• Tokenizer sanity metrics: report average subword length and OOV rate on the val set for the 12k tokenizer.
+		• Tiny loss probe (optional): brief 200–300 step comparison run vs 8k only if 12k shows unexpected instability or loss trends.
